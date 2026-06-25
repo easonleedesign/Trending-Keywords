@@ -1,0 +1,35 @@
+name: Daily Trends Digest to Slack
+
+on:
+  schedule:
+    # GitHub Actions cron 是 UTC。0:00 UTC = 台灣時間 08:00。
+    - cron: "0 0 * * *"
+  workflow_dispatch: {} # 允許手動觸發測試
+
+jobs:
+  post-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Post digest to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          # 有填才會抓 YouTube 發燒影片（免費 key，見 README）
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TOP_N: "8"
+          # 第二層 best-effort 來源，預設關閉；要開改成 "1"
+          ENABLE_PTT: "0"
+          ENABLE_DCARD: "0"
+          # Reddit 建議填成 "你的app/1.0 by /u/你的帳號"，降低被限流機率
+          REDDIT_USER_AGENT: "daily-trends-digest/1.0 (by /u/anonymous)"
+        run: python daily_digest.py
